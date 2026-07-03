@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Голодный друн</title>
+    <style>
+        :root {
+            --md-sys-color-background: #fef7ff;
+            --md-sys-color-on-background: #1d1b20;
+            --md-sys-color-surface: #f7f2fa;
+            --md-sys-color-surface-variant: #e7e0ec;
+            --md-sys-color-on-surface: #1d1b20;
+            --md-sys-color-primary: #6750a4;
+            --md-sys-color-on-primary: #ffffff;
+            --md-sys-color-outline: #79747e;
+            --md-sys-color-error: #b3261e;
+            --md-sys-color-success: #388e3c;
+            --md-shape-corner-extra-large: 28px;
+            --md-shape-corner-medium: 16px;
+            --md-elevation-1: 0px 1px 3px 1px rgba(0,0,0,0.15), 0px 1px 2px 0px rgba(0,0,0,0.30);
+            --md-elevation-2: 0px 2px 6px 2px rgba(0,0,0,0.15), 0px 1px 2px 0px rgba(0,0,0,0.30);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --md-sys-color-background: #141218;
+                --md-sys-color-on-background: #e6e1e5;
+                --md-sys-color-surface: #211f26;
+                --md-sys-color-surface-variant: #49454f;
+                --md-sys-color-on-surface: #e6e1e5;
+                --md-sys-color-primary: #d0bcff;
+                --md-sys-color-on-primary: #381e72;
+                --md-sys-color-outline: #938f99;
+                --md-sys-color-error: #f2b8b5;
+                --md-sys-color-success: #81c784;
+            }
+        }
+
+        body {
+            font-family: 'Roboto', 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--md-sys-color-background);
+            color: var(--md-sys-color-on-background);
+            margin: 0;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+            transition: background-color 0.4s cubic-bezier(0.2, 0, 0, 1);
+            position: relative;
+        }
+
+        body.lose-flash {
+            background-color: #ffdde0 !important;
+        }
+        @media (prefers-color-scheme: dark) {
+            body.lose-flash {
+                background-color: #3b191b !important;
+            }
+        }
+
+        .start-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--md-sys-color-background);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.4s ease;
+        }
+
+        .start-action-btn {
+            background-color: var(--md-sys-color-primary);
+            color: var(--md-sys-color-on-primary);
+            border: none;
+            padding: 16px 32px;
+            font-size: 20px;
+            font-weight: 600;
+            border-radius: 100px;
+            cursor: pointer;
+            box-shadow: var(--md-elevation-2);
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        .start-action-btn:hover {
+            background-color: #7a63be;
+            transform: scale(1.05);
+        }
+
+        .countdown-number {
+            font-size: 160px;
+            font-weight: 800;
+            color: var(--md-sys-color-primary);
+            transform: scale(0.2);
+            opacity: 0;
+            display: none;
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+        }
+
+        .countdown-number.active {
+            display: block;
+            transform: scale(1.2);
+            opacity: 1;
+        }
+
+        .game-card {
+            background-color: var(--md-sys-color-surface);
+            border-radius: var(--md-shape-corner-extra-large);
+            padding: 32px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: var(--md-elevation-2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .header-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 16px;
+            z-index: 60;
+        }
+
+        .score-badge {
+            background-color: var(--md-sys-color-surface-variant);
+            color: var(--md-sys-color-on-surface);
+            padding: 8px 20px;
+            border-radius: 100px;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .pause-btn {
+            background: none;
+            border: none;
+            outline: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--md-sys-color-on-primary);
+            background-color: var(--md-sys-color-primary);
+            box-shadow: var(--md-elevation-1);
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+        }
+
+        .pause-btn:hover {
+            box-shadow: var(--md-elevation-2);
+            background-color: #7a63be;
+        }
+        @media (prefers-color-scheme: dark) {
+            .pause-btn:hover { background-color: #b39ddb; color: #1c004d; }
+        }
+
+        .timer-container {
+            width: 100%;
+            height: 6px;
+            background-color: var(--md-sys-color-surface-variant);
+            border-radius: 3px;
+            margin-bottom: 32px;
+            overflow: hidden;
+        }
+
+        .timer-bar {
+            height: 100%;
+            width: 100%;
+            background-color: var(--md-sys-color-primary);
+            transition: width 0.1s linear;
+        }
+
+        .main-character {
+            margin-bottom: 32px;
+            text-align: center;
+        }
+
+        .main-character img {
+            max-width: 220px;
+            width: 100%;
+            height: auto;
+            cursor: pointer;
+            border-radius: var(--md-shape-corner-medium);
+            transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+        }
+
+        .main-character img:hover {
+            transform: scale(1.03);
+        }
+
+        .main-character img:active {
+            transform: scale(0.96);
+        }
+
+        .buttons-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            width: 100%;
+        }
+
+        .fruit-btn {
+            background-color: var(--md-sys-color-surface);
+            border: 1px solid var(--md-sys-color-outline);
+            border-radius: var(--md-shape-corner-medium);
+            padding: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 110px;
+            box-sizing: border-box;
+            box-shadow: var(--md-elevation-1);
+            transition: background-color 0.2s, box-shadow 0.2s, transform 0.1s, border-color 0.2s;
+        }
+
+        .fruit-btn img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .fruit-btn:hover {
+            box-shadow: var(--md-elevation-2);
+            background-color: var(--md-sys-color-surface-variant);
+        }
+
+        .fruit-btn:active {
+            transform: scale(0.97);
+        }
+
+        .pause-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(103, 80, 164, 0.15); 
+            border-radius: var(--md-shape-corner-extra-large);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            color: var(--md-sys-color-on-background);
+            cursor: pointer;
+            backdrop-filter: blur(0px);
+            opacity: 0;
+            pointer-events: none;
+            transition: backdrop-filter 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+        }
+
+        .pause-overlay.active {
+            backdrop-filter: blur(12px);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .pause-overlay .title {
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            color: var(--md-sys-color-primary);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .pause-overlay .subtitle {
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0.8;
+        }
+
+        .fruit-btn.correct {
+            background-color: var(--md-sys-color-success) !important;
+            border-color: var(--md-sys-color-success) !important;
+            color: #fff;
+        }
+
+        .fruit-btn.wrong {
+            background-color: var(--md-sys-color-error) !important;
+            border-color: var(--md-sys-color-error) !important;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="start-overlay" id="start-overlay">
+        <button class="start-action-btn" id="start-action-btn">НАЧАТЬ ИГРУ</button>
+        <div class="countdown-number" id="countdown-number">3</div>
+    </div>
+
+    <div class="game-card">
+        <div class="pause-overlay" id="pause-overlay">
+            <div class="title">ПАУЗА</div>
+            <div class="subtitle">Кликни в любое место, чтобы продолжить</div>
+        </div>
+
+        <div class="header-panel">
+            <div class="score-badge" id="score">Баллы: 0</div>
+            <button class="pause-btn" id="pause-btn" title="Пауза (Пробел)">
+                <svg id="pause-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="timer-container">
+            <div class="timer-bar" id="timer-bar"></div>
+        </div>
+
+        <div class="main-character">
+            <img src="man.png" id="character-img" alt="Персонаж" title="Послушать еще раз">
+        </div>
+
+        <div class="buttons-container" id="buttons-container"></div>
+    </div>
+
+    <script>
+        const fruits = [
+            { id: 'banana', img: 'banana.png', audio: 'banana.mp3' },
+            { id: 'plum',   img: 'plum.png',   audio: 'plum.mp3' },
+            { id: 'apple',  img: 'apple.png',  audio: 'apple.mp3' },
+            { id: 'grapes', img: 'grapes.png', audio: 'grapes.mp3' }
+        ];
+
+        let fruitDeck = [];
+        let currentTarget = null;
+        let currentAudio = new Audio();
+        
+        let canClick = false; 
+        let isPaused = false;
+        let isBetweenRounds = false; 
+        let score = 0;
+        
+        let timeLeft = 5000; 
+        let timerInterval = null;
+        const totalRoundTime = 5000;
+
+        const container = document.getElementById('buttons-container');
+        const characterImg = document.getElementById('character-img');
+        const scoreBoard = document.getElementById('score');
+        const timerBar = document.getElementById('timer-bar');
+        
+        const startOverlay = document.getElementById('start-overlay');
+        const startActionBtn = document.getElementById('start-action-btn');
+        const countdownNumber = document.getElementById('countdown-number');
+        const pauseBtn = document.getElementById('pause-btn');
+        const pauseIcon = document.getElementById('pause-icon');
+        const pauseOverlay = document.getElementById('pause-overlay');
+
+        let audioCtx = null;
+
+        function playBeep(frequency, duration) {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                oscillator.type = 'sine';
+                oscillator.frequency.value = frequency;
+                
+                gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime); 
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.log(e);
+            }
+        }
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function getNextTarget() {
+            if (fruitDeck.length === 0) {
+                fruitDeck = shuffle([...fruits]);
+                if (currentTarget && fruitDeck[fruitDeck.length - 1].id === currentTarget.id && fruitDeck.length > 1) {
+                    const last = fruitDeck.pop();
+                    fruitDeck.unshift(last);
+                }
+            }
+            return fruitDeck.pop();
+        }
+
+        function runStartCountdown() {
+            let count = 3;
+            
+            const step = () => {
+                countdownNumber.classList.remove('active');
+                
+                setTimeout(() => {
+                    if (count > 0) {
+                        countdownNumber.textContent = count;
+                        countdownNumber.classList.add('active');
+                        playBeep(523.25, 0.15); 
+                        count--;
+                        setTimeout(step, 1000);
+                    } else {
+                        playBeep(880.00, 0.3); 
+                        startOverlay.style.opacity = '0';
+                        setTimeout(() => {
+                            startOverlay.style.display = 'none';
+                            initRound(); 
+                        }, 400);
+                    }
+                }, 50);
+            };
+
+            step();
+        }
+
+        startActionBtn.addEventListener('click', () => {
+            startActionBtn.style.display = 'none';
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            runStartCountdown();
+        });
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            const intervalStep = 100; 
+            timerInterval = setInterval(() => {
+                if (!canClick || isPaused || isBetweenRounds) return;
+                
+                timeLeft -= intervalStep;
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    clearInterval(timerInterval);
+                    triggerLoseAction(); 
+                }
+                updateTimerUI();
+            }, intervalStep);
+        }
+
+        function updateTimerUI() {
+            const widthPercentage = (timeLeft / totalRoundTime) * 100;
+            timerBar.style.width = `${widthPercentage}%`;
+        }
+
+        function triggerLoseAction() {
+            canClick = false;
+            isBetweenRounds = true;
+            score = 0;
+            scoreBoard.textContent = `Баллы: ${score}`;
+            document.body.classList.add('lose-flash');
+            playBeep(150, 0.4); 
+
+            Array.from(container.children).forEach(btn => {
+                if (btn.querySelector('img').alt === currentTarget.id) {
+                    btn.classList.add('correct');
+                }
+            });
+
+            setTimeout(() => {
+                document.body.classList.remove('lose-flash');
+                isBetweenRounds = false;
+                initRound();
+            }, 1500);
+        }
+
+        function initRound() {
+            if (isPaused) return;
+            canClick = true;
+            isBetweenRounds = false;
+            container.innerHTML = ''; 
+            timeLeft = totalRoundTime;
+            updateTimerUI();
+
+            currentTarget = getNextTarget();
+            currentAudio.src = currentTarget.audio;
+            
+            currentAudio.currentTime = 0;
+            currentAudio.play().catch(e => console.log("Старт аудио"));
+
+            const shuffledButtons = shuffle([...fruits]);
+            shuffledButtons.forEach(fruit => {
+                const btn = document.createElement('button');
+                btn.className = 'fruit-btn';
+                
+                const img = document.createElement('img');
+                img.src = fruit.img;
+                img.alt = fruit.id;
+                
+                btn.appendChild(img);
+                btn.addEventListener('click', (e) => {
+                    if (!canClick || isPaused || isBetweenRounds) return;
+                    checkAnswer(fruit.id, btn);
+                });
+                container.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function checkAnswer(selectedId, clickedBtn) {
+            canClick = false;
+            isBetweenRounds = true; 
+            clearInterval(timerInterval); 
+
+            if (selectedId === currentTarget.id) {
+                clickedBtn.classList.add('correct');
+                score++;
+                scoreBoard.textContent = `Баллы: ${score}`;
+                playBeep(659.25, 0.1); 
+                setTimeout(() => {
+                    isBetweenRounds = false;
+                    initRound();
+                }, 1500);
+            } else {
+                clickedBtn.classList.add('wrong');
+                triggerLoseAction(); 
+            }
+        }
+
+        function togglePause() {
+            if (startOverlay.style.display === '' || isBetweenRounds) return; 
+
+            isPaused = !isPaused;
+
+            if (isPaused) {
+                clearInterval(timerInterval); 
+                pauseOverlay.classList.add('active'); 
+                currentAudio.pause();
+                pauseIcon.innerHTML = `<path d="M8 5v14l11-7z"/>`; 
+            } else {
+                pauseOverlay.classList.remove('active'); 
+                if (canClick) {
+                    currentAudio.play().catch((e) => console.log("Ошибка возобновления:", e));
+                    startTimer(); 
+                }
+                pauseIcon.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`; 
+            }
+        }
+
+        pauseBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); 
+            togglePause();
+        });
+        
+        pauseOverlay.addEventListener('click', (e) => {
+            e.stopPropagation(); 
+            togglePause();
+        });
+        
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault(); 
+                togglePause();
+            }
+        });
+
+        characterImg.addEventListener('click', (e) => {
+            if (isPaused || isBetweenRounds) return;
+            if (currentAudio.src && canClick) {
+                currentAudio.currentTime = 0;
+                currentAudio.play();
+            }
+        });
+    </script>
+</body>
+</html>
